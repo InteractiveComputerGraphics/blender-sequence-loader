@@ -369,7 +369,7 @@ class BSEQ_OT_batch_sequences(bpy.types.Operator, ImportHelper):
         options={'HIDDEN', 'LIBRARY_EDITABLE'},
     )
 
-    files: bpy.props.CollectionProperty(type=bpy.types.PropertyGroup)
+    files: bpy.props.CollectionProperty(type=bpy.types.OperatorFileListElement)
     
     def invoke(self, context, event):
         scene = context.scene
@@ -468,7 +468,7 @@ class BSEQ_PT_batch_sequences_settings(bpy.types.Panel):
 #         options={'HIDDEN', 'LIBRARY_EDITABLE'},
 #     )
 
-#     files: bpy.props.CollectionProperty(type=bpy.types.PropertyGroup)
+#     files: bpy.props.CollectionProperty(type=bpy.types.OperatorFileListElement)
     
 #     def execute(self, context):
 #         importer_prop = context.scene.BSEQ
@@ -623,7 +623,7 @@ class BSEQ_OT_meshio_object(bpy.types.Operator, ImportHelper):
     bl_label = "Import Multiple Meshio Objects"
     bl_options = {'PRESET', 'UNDO'}
 
-    files: bpy.props.CollectionProperty(type=bpy.types.PropertyGroup)
+    files: bpy.props.CollectionProperty(type=bpy.types.OperatorFileListElement)
             
     def execute(self, context):
         folder = Path(self.filepath)
