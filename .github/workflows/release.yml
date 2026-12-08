@@ -1,0 +1,86 @@
+name: Build & Release
+
+# Push a tag like "v0.4.1" (matching `version` in blender_manifest.toml) to
+# build the extension, publish a GitHub release and, if the
+# BLENDER_EXTENSIONS_TOKEN secret is set, upload it to extensions.blender.org.
+# Pull requests and manual runs only build and validate the package.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BLENDER_VERSION: "5.3.1"
+  EXTENSION_ID: sequence_loader
+  # Secrets can't be used in a step's `if:`, so expose only whether it is set.
+  HAS_STORE_TOKEN: ${{ secrets.BLENDER_EXTENSIONS_TOKEN != '' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Read version from manifest
+        id: manifest
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('blender_manifest.toml','rb'))['version'])")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match manifest version $version"
+            exit 1
+          fi
+
+      - name: Download bundled wheels
+        run: bash download_wheels.sh
+
+      - name: Install Blender ${{ env.BLENDER_VERSION }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1
+          series=$(echo "$BLENDER_VERSION" | cut -d. -f1,2)
+          curl -fsSL "https://download.blender.org/release/Blender${series}/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
+            | tar -xJ -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/blender-${BLENDER_VERSION}-linux-x64" >> "$GITHUB_PATH"
+
+      - name: Validate and build extension
+        run: |
+          blender --factory-startup --command extension validate .
+          mkdir -p dist
+          blender --factory-startup --command extension build --output-dir dist
+          ls -l dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.EXTENSION_ID }}-${{ steps.manifest.outputs.version }}
+          path: dist/*.zip
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --title "Sequence Loader $GITHUB_REF_NAME" \
+            --generate-notes
+
+      - name: Upload to extensions.blender.org
+        if: github.ref_type == 'tag' && env.HAS_STORE_TOKEN == 'true'
+        env:
+          BLENDER_EXTENSIONS_TOKEN: ${{ secrets.BLENDER_EXTENSIONS_TOKEN }}
+        run: |
+          notes="See https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}"
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $BLENDER_EXTENSIONS_TOKEN" \
+            -F "version_file=@$(ls dist/*.zip)" \
+            --form-string "release_notes=$notes" \
+            "https://extensions.blender.org/api/v1/extensions/${EXTENSION_ID}/versions/upload/"
