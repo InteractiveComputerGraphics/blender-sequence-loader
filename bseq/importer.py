@@ -80,6 +80,12 @@ def has_keyframe(obj, attr):
     return False
 
 def apply_transformation(meshio_mesh, obj, depsgraph):
+    # Only a rigid body transformation provided by the file (only relevant for the .bin format) has to be applied.
+    # Otherwise, Blender already evaluates the object's own transform (keyframes, parents, constraints, delta
+    # transforms), and writing it to the world matrix would move parented objects further on every frame.
+    if meshio_mesh is None or "transformation_matrix" not in meshio_mesh.field_data:
+        return
+
     # evaluate the keyframe animation system
     eval_location = obj.evaluated_get(depsgraph).location if has_keyframe(obj, "location") else obj.location
     eval_scale = obj.evaluated_get(depsgraph).scale if has_keyframe(obj, "scale") else obj.scale
@@ -95,11 +101,8 @@ def apply_transformation(meshio_mesh, obj, depsgraph):
 
     eval_transform_matrix = mathutils.Matrix.LocRotScale(eval_location, eval_rotation, eval_scale)
 
-    # evaluate the rigid body transformations (only relevant for .bin format)
-    rigid_body_transformation = mathutils.Matrix.Identity(4)
-    if meshio_mesh is not None:
-        if "transformation_matrix" in meshio_mesh.field_data:
-            rigid_body_transformation = meshio_mesh.field_data["transformation_matrix"]
+    # the rigid body transformation of the file (only relevant for .bin format)
+    rigid_body_transformation = meshio_mesh.field_data["transformation_matrix"]
 
     # multiply everything together (with custom transform matrix)
     obj.matrix_world = rigid_body_transformation @ eval_transform_matrix
