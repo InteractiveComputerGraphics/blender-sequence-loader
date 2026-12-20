@@ -60,12 +60,23 @@ def extract_faces(cell: meshio.CellBlock):
     show_message_box(cell.type + " is unsupported mesh format yet")
     return np.array([])
 
-def has_keyframe(obj, attr):
+def get_fcurves(obj):
     animdata = obj.animation_data
-    if animdata is not None and animdata.action is not None:
-        for fcurve in animdata.action.fcurves:
-            if fcurve.data_path == attr:
-                return len(fcurve.keyframe_points) > 0
+    if animdata is None or animdata.action is None:
+        return []
+    action = animdata.action
+    # Blender 4.4+ uses slotted actions: the F-curves of an object are in the channelbag of its slot
+    # (Action.fcurves was removed in Blender 5.0)
+    if hasattr(action, "slots"):
+        from bpy_extras import anim_utils
+        channelbag = anim_utils.action_get_channelbag_for_slot(action, animdata.action_slot)
+        return channelbag.fcurves if channelbag is not None else []
+    return action.fcurves
+
+def has_keyframe(obj, attr):
+    for fcurve in get_fcurves(obj):
+        if fcurve.data_path == attr and len(fcurve.keyframe_points) > 0:
+            return True
     return False
 
 def apply_transformation(meshio_mesh, obj, depsgraph):
