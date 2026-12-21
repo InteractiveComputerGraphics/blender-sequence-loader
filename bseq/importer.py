@@ -1,5 +1,4 @@
 import bpy
-import mathutils
 import meshio
 import traceback
 import fileseq
@@ -59,53 +58,6 @@ def extract_faces(cell: meshio.CellBlock):
         return np.array([])
     show_message_box(cell.type + " is unsupported mesh format yet")
     return np.array([])
-
-def get_fcurves(obj):
-    animdata = obj.animation_data
-    if animdata is None or animdata.action is None:
-        return []
-    action = animdata.action
-    # Blender 4.4+ uses slotted actions: the F-curves of an object are in the channelbag of its slot
-    # (Action.fcurves was removed in Blender 5.0)
-    if hasattr(action, "slots"):
-        from bpy_extras import anim_utils
-        channelbag = anim_utils.action_get_channelbag_for_slot(action, animdata.action_slot)
-        return channelbag.fcurves if channelbag is not None else []
-    return action.fcurves
-
-def has_keyframe(obj, attr):
-    for fcurve in get_fcurves(obj):
-        if fcurve.data_path == attr and len(fcurve.keyframe_points) > 0:
-            return True
-    return False
-
-def apply_transformation(meshio_mesh, obj, depsgraph):
-    # Only a rigid body transformation provided by the file (only relevant for the .bin format) has to be applied.
-    # Otherwise, Blender already evaluates the object's own transform (keyframes, parents, constraints, delta
-    # transforms), and writing it to the world matrix would move parented objects further on every frame.
-    if meshio_mesh is None or "transformation_matrix" not in meshio_mesh.field_data:
-        return
-
-    # evaluate the keyframe animation system
-    eval_location = obj.evaluated_get(depsgraph).location if has_keyframe(obj, "location") else obj.location
-    eval_scale = obj.evaluated_get(depsgraph).scale if has_keyframe(obj, "scale") else obj.scale
-
-    if has_keyframe(obj, "rotation_quaternion"):
-        eval_rotation = obj.evaluated_get(depsgraph).rotation_quaternion
-    elif has_keyframe(obj, "rotation_axis_angle"):
-        eval_rotation = obj.evaluated_get(depsgraph).rotation_axis_angle
-    elif has_keyframe(obj, "rotation_euler"):
-        eval_rotation = obj.evaluated_get(depsgraph).rotation_euler
-    else:
-        eval_rotation = obj.rotation_euler
-
-    eval_transform_matrix = mathutils.Matrix.LocRotScale(eval_location, eval_rotation, eval_scale)
-
-    # the rigid body transformation of the file (only relevant for .bin format)
-    rigid_body_transformation = meshio_mesh.field_data["transformation_matrix"]
-
-    # multiply everything together (with custom transform matrix)
-    obj.matrix_world = rigid_body_transformation @ eval_transform_matrix
 
 # function to create a single custom Blender mesh attribute
 def create_or_retrieve_attribute(mesh, k, v):
@@ -334,8 +286,6 @@ def update_obj(scene, depsgraph=None):
             meshio_mesh = load_meshio_from_path(fs, filepath, obj)
 
         update_mesh(meshio_mesh, obj.data)
-
-        apply_transformation(meshio_mesh, obj, depsgraph)
 
         end_time = time.perf_counter()
         obj.BSEQ.last_benchmark = (end_time - start_time) * 1000
