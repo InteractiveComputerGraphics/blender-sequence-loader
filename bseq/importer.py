@@ -248,6 +248,9 @@ def create_obj(fileseq, use_relative, root_path, transform_matrix=Matrix.Identit
         update_mesh(meshio_mesh, object.data)
     bpy.context.collection.objects.link(object)
     update_frame_dependencies()
+    if bpy.context.scene.BSEQ.lock_interface:
+        # Otherwise, Blender can crash if the viewport draws the mesh while `update_obj` changes it during rendering
+        bpy.context.scene.render.use_lock_interface = True
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = object
 

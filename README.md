@@ -45,6 +45,7 @@ It also loads any additional supported data as geometry node attributes that can
     - [2.2 Print Sequence Information](#22-print-sequence-information)
     - [2.3 Auto Refresh Active Sequences](#23-auto-refresh-active-sequences)
     - [2.4 Auto Refresh All Sequences](#24-auto-refresh-all-sequences)
+    - [2.5 Auto Lock Interface](#25-auto-lock-interface)
   - [3. Sequence List View](#3-sequence-list-view)
       - [3.1 Activate / Deactivate Sequences](#31-activate--deactivate-sequences)
       - [3.2 Refresh Sequence](#32-refresh-sequence)
@@ -99,7 +100,7 @@ After obtaining an installable `.zip` file either from the releases page or from
 
 ## 2. How to use
 
-**Note**: When rendering the animation, please turn on the `Lock Interface`. This will prevent artifacts from occurring, especially if the user continues to operate the Blender interface during the render process.
+**Note**: When rendering the animation, `Render > Lock Interface` should be turned on. The sequence loader does this automatically when a sequence is imported (see [Auto Lock Interface](#25-auto-lock-interface)), but it has to be turned on manually for sequences that were imported with an older version. Without it, Blender can crash or show artifacts, because the sequence loader replaces the mesh for every rendered frame while the viewport may still be drawing it. This is a [general limitation of Blender](https://docs.blender.org/api/current/bpy.app.handlers.html) for add-ons that modify data during rendering. Rendering from the command line is not affected.
 
 ![lock interface](images/lock.png)
 
@@ -168,6 +169,10 @@ Automatically refresh all active sequences whenever the frame changes. See "Refr
 
 Like the above but with all sequences.
 
+#### 2.5 Auto Lock Interface
+
+Turns on `Render > Lock Interface` of the scene whenever a sequence is imported (enabled by default). If you want to render without it, disable this option and turn off `Render > Lock Interface`. Note that Blender can crash in this case, see [How to use](#2-how-to-use).
+
 ### 3. Sequence List View
 
 After the sequence being imported, it will be available in the `Sequences` panel, with more settings being available in `Sequence Settings` panel once a sequence has been selected.
@@ -175,6 +180,10 @@ After the sequence being imported, it will be available in the `Sequences` panel
 ![settings](images/list.png)
 
 For each sequence we show the name, a button that shows whether a sequence is active or inactive (this button is clickable, see the next section for more details on the functionality), the current frame number which is also driver that can be edited as well as the smallest and largest number of the respective sequence.
+
+The driver uses the expression `frame` by default, which is the current frame of the scene. It can be edited to change which file is shown, e.g. `frame-10` to shift the sequence by 10 frames or `frame/2` to play it at half speed. If the expression needs the current frame, please use `frame` instead of adding a variable that refers to `frame_current` of the scene. Variables that refer to built-in properties of the scene cause a "Dependency cycle detected" warning in the console. Custom properties of the scene can be used without this warning.
+
+Sequences that are hidden in the viewport or in renders are still updated, so that other objects can use them, e.g. with an `Object Info` node.
 
 ##### 3.1 Activate / Deactivate Sequences
 
