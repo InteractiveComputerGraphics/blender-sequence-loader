@@ -47,3 +47,19 @@ def update_frame_dependencies(_=None, depsgraph=None):
             var = driver.variables.new()
             var.targets[0].id = obj
             var.targets[0].data_path = "BSEQ.frame"
+
+
+def initialize_drivers():
+    '''
+    Updates the drivers of the open file after the addon was enabled
+    '''
+    # If Blender evaluates the drivers while the addon is disabled, it marks them as invalid, because their properties do not exist.
+    # It does not evaluate them again until the file is reopened or the driver is edited, so assign the expression again.
+    drivers = [(obj, "BSEQ.frame") for obj in bpy.data.objects if obj.BSEQ.init]
+    drivers += [(scene, DATA_PATH) for scene in bpy.data.scenes]
+    for id, data_path in drivers:
+        fcurve = id.animation_data.drivers.find(data_path) if id.animation_data else None
+        if fcurve and id.is_editable and not fcurve.driver.is_valid:
+            fcurve.driver.expression = fcurve.driver.expression
+
+    update_frame_dependencies()
