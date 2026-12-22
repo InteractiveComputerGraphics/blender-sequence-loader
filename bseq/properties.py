@@ -115,6 +115,11 @@ class BSEQ_scene_property(bpy.types.PropertyGroup):
                                             default='',
                                             )
     
+    frame_dependency: bpy.props.FloatProperty(name="Sequence frame dependency",
+                                              description="Internal property with a driver that keeps the frames of hidden sequences up to date",
+                                              options={"HIDDEN", "ANIMATABLE"},
+                                              )
+
 class BSEQ_obj_property(bpy.types.PropertyGroup):
     init: bpy.props.BoolProperty(default=False)
     enabled: bpy.props.BoolProperty(default=True,
