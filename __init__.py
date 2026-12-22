@@ -75,11 +75,9 @@ def register():
     BSEQ_initialize(None)
 
 def unregister():
-    # These access the properties that are removed below
-    if update_frame_dependencies_on_change in bpy.app.handlers.depsgraph_update_post:
-        bpy.app.handlers.depsgraph_update_post.remove(update_frame_dependencies_on_change)
-    if bpy.app.timers.is_registered(update_frame_dependencies):
-        bpy.app.timers.unregister(update_frame_dependencies)
+    # This accesses the properties that are removed below
+    if update_frame_dependencies in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.remove(update_frame_dependencies)
     for cls in classes:
         bpy.utils.unregister_class(cls)
     bpy.types.TEXT_MT_templates.remove(draw_template)

@@ -3,7 +3,6 @@ import meshio
 import traceback
 import fileseq
 import os
-from .frame_dependency import update_frame_dependencies
 from .utils import show_message_box, get_relative_path, get_absolute_path, load_meshio_from_path
 import numpy as np
 from mathutils import Matrix
@@ -247,7 +246,6 @@ def create_obj(fileseq, use_relative, root_path, transform_matrix=Matrix.Identit
     if enabled:
         update_mesh(meshio_mesh, object.data)
     bpy.context.collection.objects.link(object)
-    update_frame_dependencies()
     if bpy.context.scene.BSEQ.lock_interface:
         # Otherwise, Blender can crash if the viewport draws the mesh while `update_obj` changes it during rendering
         bpy.context.scene.render.use_lock_interface = True

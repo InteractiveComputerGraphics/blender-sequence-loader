@@ -4,7 +4,7 @@ from .properties import BSEQ_scene_property, BSEQ_obj_property, BSEQ_mesh_proper
 from .panels import BSEQ_UL_Obj_List, BSEQ_List_Panel, BSEQ_Settings, BSEQ_PT_Import, BSEQ_PT_Import_Child1, BSEQ_PT_Import_Child2, BSEQ_Globals_Panel, BSEQ_Advanced_Panel, BSEQ_Templates, BSEQ_UL_Att_List, draw_template
 from .messenger import subscribe_to_selected, unsubscribe_to_selected
 from .importer import update_obj
-from .frame_dependency import update_frame_dependencies, update_frame_dependencies_on_change
+from .frame_dependency import update_frame_dependencies
 from .globals import *    
 
 import bpy
@@ -23,8 +23,8 @@ def BSEQ_initialize(scene):
         bpy.app.handlers.frame_change_post.append(auto_refresh_all)
     if clean_unused_bseq_data not in bpy.app.handlers.save_pre:
         bpy.app.handlers.save_pre.append(clean_unused_bseq_data)
-    if update_frame_dependencies_on_change not in bpy.app.handlers.depsgraph_update_post:
-        bpy.app.handlers.depsgraph_update_post.append(update_frame_dependencies_on_change)
+    if update_frame_dependencies not in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.append(update_frame_dependencies)
     # Delayed, because the data of the file can not be accessed while the addon is being registered
     if scene is None:
         bpy.app.timers.register(update_frame_dependencies, first_interval=0)
@@ -41,7 +41,6 @@ __all__ = [
     "BSEQ_obj_property",
     "BSEQ_initialize",
     "update_frame_dependencies",
-    "update_frame_dependencies_on_change",
     "BSEQ_PT_Import",
     "BSEQ_PT_Import_Child1",
     "BSEQ_PT_Import_Child2",
