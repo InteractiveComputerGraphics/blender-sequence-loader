@@ -249,19 +249,57 @@ def create_obj(fileseq, use_relative, root_path, transform_matrix=Matrix.Identit
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = object
 
+def is_evaluated(obj, depsgraph):
+    '''
+    Whether the geometry of the object is used in the dependency graph, i.e. the object is enabled in it or another object uses it
+    '''
+    eval_obj = obj.evaluated_get(depsgraph)
+    if not hasattr(eval_obj, "evaluated_geometry"):
+        # Not available in older Blender versions
+        return True
+    try:
+        eval_obj.evaluated_geometry()
+        return True
+    except TypeError:
+        return False
+
+
+def get_current_frames(objs, scene, depsgraph):
+    '''
+    Returns the evaluated `BSEQ.frame` for each of the objects that have to be updated for the given dependency graph
+    '''
+    frames = {obj: obj.evaluated_get(depsgraph).BSEQ.frame for obj in objs if is_evaluated(obj, depsgraph)}
+
+    # Objects that are disabled in renders can still be used by other objects or add-ons. Blender does not evaluate their frame
+    # for the render, so it is taken from the dependency graph of the viewport, which has to be updated for this.
+    if depsgraph.mode == "RENDER" and bpy.context.scene == scene:
+        rendered = {obj.original for obj in depsgraph.objects}
+        hidden = [obj for obj in objs if obj not in rendered]
+        if hidden:
+            for obj in hidden:
+                obj.update_tag(refresh={"TIME"})
+            viewport_depsgraph = bpy.context.evaluated_depsgraph_get()
+            frames.update({obj: obj.evaluated_get(viewport_depsgraph).BSEQ.frame for obj in hidden if is_evaluated(obj, viewport_depsgraph)})
+
+    return frames
+
+
 def update_obj(scene, depsgraph=None):
-    for obj in bpy.data.objects:
+    objs = [obj for obj in bpy.data.objects if obj.BSEQ.init and obj.BSEQ.enabled and obj.mode == "OBJECT"]
+    if not objs:
+        return
+
+    if depsgraph is not None:
+        current_frames = get_current_frames(objs, scene, depsgraph)
+
+    for obj in objs:
         start_time = time.perf_counter()
 
-        if obj.BSEQ.init == False:
-            continue
-        if obj.BSEQ.enabled == False:
-            continue
-        if obj.mode != "OBJECT":
-            continue
-
         if depsgraph is not None:
-            current_frame = obj.evaluated_get(depsgraph).BSEQ.frame
+            if obj not in current_frames:
+                # The object is disabled and not used by any other object, so there is no need to load its file
+                continue
+            current_frame = current_frames[obj]
         else:
             show_message_box("Warning: Might not be able load the correct frame because the dependency graph is not available.", "BSEQ Warning")
             current_frame = obj.BSEQ.frame
