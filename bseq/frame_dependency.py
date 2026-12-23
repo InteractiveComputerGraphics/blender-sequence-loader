@@ -4,33 +4,26 @@ import bpy
 # in the viewport or in renders this is not the case, as Blender does not know that `update_obj` needs the frame to load the file.
 #
 # To tell Blender about this dependency, each scene has a property (`BSEQ.frame_dependency`) with a driver that refers to the frames of
-# all sequences. Scenes are always evaluated, so the frames are too. The value of the property itself is not used.
+# all sequences in the scene. Scenes are always evaluated, so the frames are too. The value of the property itself is not used.
 
 DATA_PATH = "BSEQ.frame_dependency"
 
 
 def update_frame_dependencies(_=None, depsgraph=None):
     '''
-    Creates, updates or removes the driver of each scene, so that it refers to all sequences. Does nothing if they are up to date.
-    Also used as a handler that runs on every scene change.
+    Creates, updates or removes the driver of each scene, so that it refers to all sequences in the scene.
+    Does nothing if they are up to date. Also used as a handler that runs on every scene change.
     '''
     if depsgraph is not None and depsgraph.mode != "VIEWPORT":
         return
-
-    objs = {obj for obj in bpy.data.objects if obj.BSEQ.init}
-    if objs:
-        # Deleted sequences can remain in `bpy.data` until the file is saved (see `clean_unused_bseq_data`), so only use objects that are
-        # in a collection. This is much faster than `obj.users_collection` for each object, as this function runs on every scene change.
-        linked = set()
-        for collection in [*bpy.data.collections, *(scene.collection for scene in bpy.data.scenes)]:
-            linked.update(collection.objects)
-        objs &= linked
 
     for scene in bpy.data.scenes:
         if not scene.is_editable:
             # Linked from another file
             continue
 
+        # Only the sequences of this scene, otherwise frame changes would also affect the sequences of other scenes
+        objs = {obj for obj in scene.collection.all_objects if obj.BSEQ.init}
         fcurve = scene.animation_data.drivers.find(DATA_PATH) if scene.animation_data else None
         targets = {var.targets[0].id for var in fcurve.driver.variables} if fcurve else set()
         if targets == objs:

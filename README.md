@@ -183,7 +183,7 @@ For each sequence we show the name, a button that shows whether a sequence is ac
 
 The driver uses the expression `frame` by default, which is the current frame of the scene. It can be edited to change which file is shown, e.g. `frame-10` to shift the sequence by 10 frames or `frame/2` to play it at half speed. If the expression needs the current frame, please use `frame` instead of adding a variable that refers to `frame_current` of the scene. Variables that refer to built-in properties of the scene cause a "Dependency cycle detected" warning in the console. Custom properties of the scene can be used without this warning.
 
-Sequences that are hidden in the viewport or in renders are still updated, so that other objects can use them, e.g. with an `Object Info` node.
+Sequences that are hidden in the viewport or in renders are still updated, so that other objects can use them, e.g. with an `Object Info` node. The sequence has to be in the same scene as the object that uses it. If it is in another scene, link it with `Object > Link/Transfer Data > Link Objects to Scene`. To hide it in only one of the scenes, move it to a separate collection there and disable this collection in the Outliner.
 
 ##### 3.1 Activate / Deactivate Sequences
 
