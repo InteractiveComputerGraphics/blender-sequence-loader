@@ -75,12 +75,12 @@ def register():
     BSEQ_initialize(None)
 
 def unregister():
+    BSEQ_remove_handlers()
     for cls in classes:
         bpy.utils.unregister_class(cls)
     bpy.types.TEXT_MT_templates.remove(draw_template)
     del bpy.types.Scene.BSEQ
     del bpy.types.Object.BSEQ
-    bpy.app.handlers.load_post.remove(BSEQ_initialize)
     bpy.types.TOPBAR_MT_file_import.remove(menu_func_import)
     delete_keymap()
     unsubscribe_to_selected()

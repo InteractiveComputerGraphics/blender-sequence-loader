@@ -80,6 +80,11 @@ class BSEQ_scene_property(bpy.types.PropertyGroup):
                                          default=False,
                                          )
         
+    lock_interface: bpy.props.BoolProperty(name='Auto Lock Interface',
+                                           description="Turn on \"Render > Lock Interface\" of the scene when a sequence is imported. Without it, Blender can crash if the viewport draws a sequence while it is updated during rendering",
+                                           default=True,
+                                           )
+
     use_custom_transform: bpy.props.BoolProperty(name='Custom Transform', 
                                                  description="Use a custom transformation matrix when importing", 
                                                  default=False,
@@ -115,6 +120,11 @@ class BSEQ_scene_property(bpy.types.PropertyGroup):
                                             default='',
                                             )
     
+    frame_dependency: bpy.props.FloatProperty(name="Sequence frame dependency",
+                                              description="Internal property with a driver that keeps the frames of hidden sequences up to date",
+                                              options={"HIDDEN", "ANIMATABLE"},
+                                              )
+
 class BSEQ_obj_property(bpy.types.PropertyGroup):
     init: bpy.props.BoolProperty(default=False)
     enabled: bpy.props.BoolProperty(default=True,
